@@ -1,3 +1,10 @@
+-- QuickBite schema. Runs on startup when INIT_DB=always (drops and recreates every table).
+--
+-- Naming note: "order_items" are the lines of a customer's *cart* (course naming).
+-- A placed order lives in "orders" + "order_lines", which snapshot name/price at checkout.
+
+DROP TABLE IF EXISTS order_lines;
+DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS menu_items;
 DROP TABLE IF EXISTS restaurants;
@@ -19,10 +26,11 @@ CREATE TABLE customers
 
 CREATE TABLE carts
 (
-    id          SERIAL PRIMARY KEY NOT NULL,
-    customer_id INTEGER UNIQUE     NOT NULL,
-    total_price NUMERIC            NOT NULL,
-    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
+    id          SERIAL PRIMARY KEY      NOT NULL,
+    customer_id INTEGER UNIQUE          NOT NULL,
+    total_price NUMERIC(10, 2) DEFAULT 0 NOT NULL,
+    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE,
+    CONSTRAINT ck_cart_total_non_negative CHECK (total_price >= 0)
 );
 
 
@@ -38,13 +46,17 @@ CREATE TABLE restaurants
 
 CREATE TABLE menu_items
 (
-    id            SERIAL PRIMARY KEY NOT NULL,
-    restaurant_id INTEGER            NOT NULL,
-    name          TEXT               NOT NULL,
-    price         NUMERIC            NOT NULL,
+    id            SERIAL PRIMARY KEY  NOT NULL,
+    restaurant_id INTEGER             NOT NULL,
+    name          TEXT                NOT NULL,
+    price         NUMERIC(10, 2)      NOT NULL,
     description   TEXT,
     image_url     TEXT,
-    CONSTRAINT fk_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+    -- Units left. Checkout decrements it with a conditional UPDATE; the CHECK is the last line of defense.
+    stock         INTEGER DEFAULT 50  NOT NULL,
+    CONSTRAINT fk_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE,
+    CONSTRAINT ck_menu_price_non_negative CHECK (price >= 0),
+    CONSTRAINT ck_menu_stock_non_negative CHECK (stock >= 0)
 );
 
 
@@ -53,10 +65,13 @@ CREATE TABLE order_items
     id           SERIAL PRIMARY KEY NOT NULL,
     menu_item_id INTEGER            NOT NULL,
     cart_id      INTEGER            NOT NULL,
-    price        NUMERIC            NOT NULL,
+    price        NUMERIC(10, 2)     NOT NULL,
     quantity     INTEGER            NOT NULL,
     CONSTRAINT fk_cart FOREIGN KEY (cart_id) REFERENCES carts (id) ON DELETE CASCADE,
-    CONSTRAINT fk_menu_item FOREIGN KEY (menu_item_id) REFERENCES menu_items (id) ON DELETE CASCADE
+    CONSTRAINT fk_menu_item FOREIGN KEY (menu_item_id) REFERENCES menu_items (id) ON DELETE CASCADE,
+    -- One line per dish per cart. The unique index also serves "WHERE cart_id = ?".
+    CONSTRAINT uq_order_items_cart_menu_item UNIQUE (cart_id, menu_item_id),
+    CONSTRAINT ck_order_items_quantity_positive CHECK (quantity > 0)
 );
 
 
@@ -67,6 +82,45 @@ CREATE TABLE authorities
     authority TEXT               NOT NULL,
     CONSTRAINT fk_customer FOREIGN KEY (email) REFERENCES customers (email) ON DELETE CASCADE
 );
+
+
+CREATE TABLE orders
+(
+    id              SERIAL PRIMARY KEY                    NOT NULL,
+    customer_id     INTEGER                               NOT NULL,
+    -- Client-supplied key (Idempotency-Key header). A retried checkout with the same key
+    -- hits the unique constraint and returns the original order instead of creating a new one.
+    idempotency_key TEXT                                  NOT NULL,
+    total_price     NUMERIC(10, 2) DEFAULT 0              NOT NULL,
+    status          TEXT           DEFAULT 'PLACED'       NOT NULL,
+    created_at      TIMESTAMPTZ    DEFAULT now()          NOT NULL,
+    CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE,
+    CONSTRAINT uq_orders_customer_idempotency_key UNIQUE (customer_id, idempotency_key),
+    CONSTRAINT ck_orders_total_non_negative CHECK (total_price >= 0)
+);
+
+
+CREATE TABLE order_lines
+(
+    id             SERIAL PRIMARY KEY NOT NULL,
+    order_id       INTEGER            NOT NULL,
+    menu_item_id   INTEGER,
+    restaurant_id  INTEGER            NOT NULL,
+    menu_item_name TEXT               NOT NULL,
+    price          NUMERIC(10, 2)     NOT NULL,
+    quantity       INTEGER            NOT NULL,
+    CONSTRAINT fk_order_line_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_line_menu_item FOREIGN KEY (menu_item_id) REFERENCES menu_items (id) ON DELETE SET NULL,
+    CONSTRAINT ck_order_lines_quantity_positive CHECK (quantity > 0)
+);
+
+
+-- Indexes. PostgreSQL does not index foreign-key columns automatically.
+-- Menu page: WHERE restaurant_id = ? ORDER BY id  -> index scan, no sort.
+CREATE INDEX idx_menu_items_restaurant_id_id ON menu_items (restaurant_id, id);
+-- Order history: WHERE customer_id = ? ORDER BY created_at DESC LIMIT n.
+CREATE INDEX idx_orders_customer_id_created_at ON orders (customer_id, created_at DESC);
+CREATE INDEX idx_order_lines_order_id ON order_lines (order_id);
 
 
 INSERT INTO restaurants (name, address, image_url, phone)
@@ -172,3 +226,8 @@ VALUES ('Made with white meat chicken, our Chicken Fries are coated in a light c
        ('',
         'https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1920,format=auto,quality=50/https://cdn.doordash.com/media/photos/a307e73d-dd12-4841-be14-6f5825a64c59-retina-large.jpg',
         'Stir Fried A-Choy with Minced Garlic', 10.99, 3);
+
+
+-- Demo inventory: a few dishes are low or sold out so the UI shows stock states.
+UPDATE menu_items SET stock = 3 WHERE name IN ('Whopper Meal', 'Fried Rice');
+UPDATE menu_items SET stock = 0 WHERE name = 'HERSHEYS® Sundae Pie';

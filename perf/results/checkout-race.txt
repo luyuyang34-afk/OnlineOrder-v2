@@ -1,0 +1,31 @@
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 53      60.600517/s
+    checks_succeeded...: 100.00% 53 out of 53
+    checks_failed......: 0.00%   0 out of 53
+
+    ✓ 201 or 409
+    ✓ retry returns same order
+
+    CUSTOM
+    orders_placed..................: 10     11.43406/s
+    orders_rejected_out_of_stock...: 33     37.732397/s
+
+    HTTP
+    http_req_duration..............: avg=182.27ms min=3.71ms   med=61.12ms  max=630.16ms p(90)=478.82ms p(95)=535.2ms 
+      { expected_response:true }...: avg=246.8ms  min=14.31ms  med=224.83ms max=630.16ms p(90)=525.34ms p(95)=537.42ms
+    http_req_failed................: 30.93% 73 out of 236
+    http_reqs......................: 236    269.843811/s
+
+    EXECUTION
+    iteration_duration.............: avg=862.95ms min=849.09ms med=864.58ms max=874.44ms p(90)=872.4ms  p(95)=873.11ms
+    iterations.....................: 50     57.170299/s
+
+    NETWORK
+    data_received..................: 91 kB  104 kB/s
+    data_sent......................: 48 kB  55 kB/s
+
+
+

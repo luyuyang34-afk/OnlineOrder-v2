@@ -13,13 +13,41 @@ spring:
     init:
       mode: ${INIT_DB:always}
       schema-locations: "classpath:database-init.sql"
+  # Cache TTLs are set per cache in CacheConfig (restaurants/menu 10 min, cart 30 s).
+  mvc:
+    problemdetails:
+      enabled: true
+
+
+quickbite:
+  # Comma-separated emails that get ROLE_ADMIN when they sign up (may PATCH /admin/menu-items/{id}).
+  admin-emails: ${ADMIN_EMAILS:}
   cache:
-    caffeine:
-      spec: expireAfterWrite=60s
+    enabled: ${CACHE_ENABLED:true}
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, caches
+  endpoint:
+    health:
+      probes:
+        enabled: true   # /actuator/health/liveness and /actuator/health/readiness
+      show-details: when-authorized
+      roles: ADMIN
+  observations:
+    key-values:
+      application: onlineorder
+  metrics:
+    distribution:
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99
 
 
 logging:
   level:
-    org.apache.coyote.http11.Http11InputBuffer: TRACE # Incoming HTTP requests
-    org.springframework.jdbc.datasource.init: DEBUG
-    org.springframework.jdbc.core: DEBUG # SQL
+    root: INFO
+    # Set SQL_LOG_LEVEL=DEBUG to print every SQL statement (very noisy; keep it off for load tests).
+    org.springframework.jdbc.core: ${SQL_LOG_LEVEL:INFO}

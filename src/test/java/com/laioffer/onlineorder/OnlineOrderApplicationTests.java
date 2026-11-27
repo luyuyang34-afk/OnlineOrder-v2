@@ -1,10 +1,9 @@
 package com.laioffer.onlineorder;
 
+import com.laioffer.onlineorder.integration.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class OnlineOrderApplicationTests {
+class OnlineOrderApplicationTests extends IntegrationTestBase {
 
     @Test
     void contextLoads() {

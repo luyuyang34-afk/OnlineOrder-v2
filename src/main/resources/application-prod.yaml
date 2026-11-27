@@ -1,0 +1,8 @@
+# Activate with SPRING_PROFILES_ACTIVE=prod (ECS). JSON logs that CloudWatch Logs Insights can query:
+#   fields @timestamp, url_path, http_status, duration_ms
+#   | filter ispresent(duration_ms)
+#   | stats pct(duration_ms, 95) as p95, count(*) as requests by bin(1m)
+logging:
+  structured:
+    format:
+      console: ecs

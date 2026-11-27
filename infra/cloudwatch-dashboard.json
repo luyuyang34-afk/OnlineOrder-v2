@@ -1,0 +1,40 @@
+{
+  "widgets": [
+    {
+      "type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+      "properties": {
+        "title": "ALB target latency (p50 / p95 / p99)", "region": "__REGION__", "view": "timeSeries",
+        "metrics": [
+          ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "__ALB__", {"stat": "p50"}],
+          ["...", {"stat": "p95"}],
+          ["...", {"stat": "p99"}]
+        ], "period": 60
+      }
+    },
+    {
+      "type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+      "properties": {
+        "title": "Requests and errors", "region": "__REGION__", "view": "timeSeries", "stacked": false,
+        "metrics": [
+          ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "__ALB__", {"stat": "Sum"}],
+          [".", "HTTPCode_Target_4XX_Count", ".", ".", {"stat": "Sum"}],
+          [".", "HTTPCode_Target_5XX_Count", ".", ".", {"stat": "Sum"}]
+        ], "period": 60
+      }
+    },
+    {
+      "type": "log", "x": 0, "y": 6, "width": 12, "height": 6,
+      "properties": {
+        "title": "API p95 latency by path (structured access logs)", "region": "__REGION__", "view": "table",
+        "query": "SOURCE '__LOG_GROUP__' | fields url_path, duration_ms, http_status | filter ispresent(duration_ms) | stats count(*) as requests, pct(duration_ms, 95) as p95_ms, sum(http_status >= 500) as errors_5xx by url_path | sort requests desc"
+      }
+    },
+    {
+      "type": "log", "x": 12, "y": 6, "width": 12, "height": 6,
+      "properties": {
+        "title": "Checkout outcomes per minute", "region": "__REGION__", "view": "timeSeries",
+        "query": "SOURCE '__LOG_GROUP__' | filter url_path = '/cart/checkout' | stats sum(http_status = 201) as placed, sum(http_status = 200) as replayed, sum(http_status = 409) as rejected by bin(1m)"
+      }
+    }
+  ]
+}

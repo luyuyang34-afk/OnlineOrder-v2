@@ -6,7 +6,7 @@ body:
   content: |-
     {
         "email": "abc@mail.com",
-        "password": "123456",
+        "password": "12345678",
         "first_name": "Alex",
         "last_name": "Lee"
 

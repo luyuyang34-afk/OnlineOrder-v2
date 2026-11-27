@@ -4,16 +4,19 @@ package com.laioffer.onlineorder.model;
 import com.laioffer.onlineorder.entity.MenuItemEntity;
 import com.laioffer.onlineorder.entity.OrderItemEntity;
 
+import java.math.BigDecimal;
+
 
 public record OrderItemDto(
         Long orderItemId,
         Long menuItemId,
         Long restaurantId,
-        Double price,
+        BigDecimal price,
         Integer quantity,
         String menuItemName,
         String menuItemDescription,
-        String menuItemImageUrl
+        String menuItemImageUrl,
+        Integer stock
 ) {
     public OrderItemDto(OrderItemEntity orderItemEntity, MenuItemEntity menuItemEntity) {
         this(
@@ -24,7 +27,8 @@ public record OrderItemDto(
                 orderItemEntity.quantity(),
                 menuItemEntity.name(),
                 menuItemEntity.description(),
-                menuItemEntity.imageUrl()
+                menuItemEntity.imageUrl(),
+                menuItemEntity.stock()
         );
     }
 }

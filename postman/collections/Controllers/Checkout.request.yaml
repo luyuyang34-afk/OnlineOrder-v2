@@ -1,4 +1,6 @@
 $kind: http-request
 url: http://localhost:8080/cart/checkout
 method: POST
+headers:
+  Idempotency-Key: "{{$guid}}"
 order: 2000

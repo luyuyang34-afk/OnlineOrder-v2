@@ -1,0 +1,100 @@
+===== WITHOUT indexes
+DROP INDEX
+DROP INDEX
+                                  QUERY PLAN                                  
+------------------------------------------------------------------------------
+ Sort (actual time=2.497..2.498 rows=50.00 loops=1)
+   Sort Key: menu_items.id
+   Sort Method: quicksort  Memory: 28kB
+   Buffers: shared hit=957
+   InitPlan 1
+     ->  Seq Scan on restaurants (actual time=0.048..0.070 rows=1.00 loops=1)
+           Filter: (name = 'Load Test Kitchen 1500'::text)
+           Rows Removed by Filter: 2002
+           Buffers: shared hit=18
+   ->  Seq Scan on menu_items (actual time=0.114..2.471 rows=50.00 loops=1)
+         Filter: (restaurant_id = (InitPlan 1).col1)
+         Rows Removed by Filter: 99980
+         Buffers: shared hit=954
+ Planning:
+   Buffers: shared hit=109
+ Planning Time: 0.271 ms
+ Execution Time: 2.526 ms
+(17 rows)
+
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.055..0.056 rows=20.00 loops=1)
+   Buffers: shared hit=63
+   InitPlan 1
+     ->  Index Scan using customers_email_key on customers (actual time=0.013..0.014 rows=1.00 loops=1)
+           Index Cond: (email = 'load1500@quickbite.test'::text)
+           Index Searches: 1
+           Buffers: shared hit=3
+   ->  Sort (actual time=0.054..0.055 rows=20.00 loops=1)
+         Sort Key: orders.created_at DESC, orders.id DESC
+         Sort Method: top-N heapsort  Memory: 29kB
+         Buffers: shared hit=63
+         ->  Index Scan using uq_orders_customer_idempotency_key on orders (actual time=0.029..0.038 rows=100.00 loops=1)
+               Index Cond: (customer_id = (InitPlan 1).col1)
+               Index Searches: 1
+               Buffers: shared hit=60
+ Planning:
+   Buffers: shared hit=137
+ Planning Time: 0.485 ms
+ Execution Time: 0.072 ms
+(19 rows)
+
+===== WITH indexes
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Sort (actual time=0.115..0.117 rows=50.00 loops=1)
+   Sort Key: menu_items.id
+   Sort Method: quicksort  Memory: 28kB
+   Buffers: shared hit=68 read=2
+   InitPlan 1
+     ->  Seq Scan on restaurants (actual time=0.042..0.057 rows=1.00 loops=1)
+           Filter: (name = 'Load Test Kitchen 1500'::text)
+           Rows Removed by Filter: 2002
+           Buffers: shared hit=18
+   ->  Bitmap Heap Scan on menu_items (actual time=0.080..0.107 rows=50.00 loops=1)
+         Recheck Cond: (restaurant_id = (InitPlan 1).col1)
+         Heap Blocks: exact=50
+         Buffers: shared hit=68 read=2
+         ->  Bitmap Index Scan on idx_menu_items_restaurant_id_id (actual time=0.074..0.074 rows=50.00 loops=1)
+               Index Cond: (restaurant_id = (InitPlan 1).col1)
+               Index Searches: 1
+               Buffers: shared hit=18 read=2
+ Planning:
+   Buffers: shared hit=41 read=1
+ Planning Time: 0.120 ms
+ Execution Time: 0.137 ms
+(21 rows)
+
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.035..0.036 rows=20.00 loops=1)
+   Buffers: shared hit=4 read=3
+   InitPlan 1
+     ->  Index Scan using customers_email_key on customers (actual time=0.009..0.009 rows=1.00 loops=1)
+           Index Cond: (email = 'load1500@quickbite.test'::text)
+           Index Searches: 1
+           Buffers: shared hit=3
+   ->  Incremental Sort (actual time=0.034..0.035 rows=20.00 loops=1)
+         Sort Key: orders.created_at DESC, orders.id DESC
+         Presorted Key: orders.created_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+         Buffers: shared hit=4 read=3
+         ->  Index Scan using idx_orders_customer_id_created_at on orders (actual time=0.027..0.028 rows=21.00 loops=1)
+               Index Cond: (customer_id = (InitPlan 1).col1)
+               Index Searches: 1
+               Buffers: shared hit=4 read=3
+ Planning:
+   Buffers: shared hit=32 read=1
+ Planning Time: 0.109 ms
+ Execution Time: 0.063 ms
+(20 rows)
+

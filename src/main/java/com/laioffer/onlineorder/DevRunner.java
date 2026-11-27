@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 
+import java.math.BigDecimal;
 import java.util.List;
 
 
@@ -68,8 +69,8 @@ public class DevRunner implements ApplicationRunner {
 
 
         cartRepository.saveAll(List.of(
-                new CartEntity(null, 1L, 0.0),
-                new CartEntity(null, 2L, 0.0)
+                new CartEntity(null, 1L, BigDecimal.ZERO),
+                new CartEntity(null, 2L, BigDecimal.ZERO)
         ));
 
 
@@ -80,30 +81,30 @@ public class DevRunner implements ApplicationRunner {
         );
         restaurantRepository.saveAll(newRestaurants);
         List<MenuItemEntity> newMenuItems = List.of(
-                new MenuItemEntity(null, 4L, "entree_aa", "description_aa", 10.0, "https://001.jpg"),
-                new MenuItemEntity(null, 4L, "entree_ab", "description_ab", 20.0, "https://002.jpg"),
-                new MenuItemEntity(null, 4L, "entree_ac", "description_ac", 33.3, "https://003.jpg"),
-                new MenuItemEntity(null, 5L, "entree_ba", "description_ba", 1.0, "https://004.jpg"),
-                new MenuItemEntity(null, 5L, "entree_bb", "description_bb", 2.0, "https://005.jpg"),
-                new MenuItemEntity(null, 5L, "entree_bc", "description_bc", 3.3, "https://006.jpg"),
-                new MenuItemEntity(null, 6L, "entree_ca", "description_ca", 100.0, "https://007.jpg"),
-                new MenuItemEntity(null, 6L, "entree_cb", "description_cb", 200.0, "https://008.jpg"),
-                new MenuItemEntity(null, 6L, "entree_dd", "description_cc", 333.3, "https://009.jpg")
+                new MenuItemEntity(null, 4L, "entree_aa", "description_aa", new BigDecimal("10.0"), "https://001.jpg", 50),
+                new MenuItemEntity(null, 4L, "entree_ab", "description_ab", new BigDecimal("20.0"), "https://002.jpg", 50),
+                new MenuItemEntity(null, 4L, "entree_ac", "description_ac", new BigDecimal("33.3"), "https://003.jpg", 50),
+                new MenuItemEntity(null, 5L, "entree_ba", "description_ba", new BigDecimal("1.0"), "https://004.jpg", 50),
+                new MenuItemEntity(null, 5L, "entree_bb", "description_bb", new BigDecimal("2.0"), "https://005.jpg", 50),
+                new MenuItemEntity(null, 5L, "entree_bc", "description_bc", new BigDecimal("3.3"), "https://006.jpg", 50),
+                new MenuItemEntity(null, 6L, "entree_ca", "description_ca", new BigDecimal("100.0"), "https://007.jpg", 50),
+                new MenuItemEntity(null, 6L, "entree_cb", "description_cb", new BigDecimal("200.0"), "https://008.jpg", 50),
+                new MenuItemEntity(null, 6L, "entree_dd", "description_cc", new BigDecimal("333.3"), "https://009.jpg", 50)
         );
         menuItemRepository.saveAll(newMenuItems);
 
 
         List<OrderItemEntity> newOrderItems = List.of(
-                new OrderItemEntity(null, 1L, 1L, 1.0, 1),
-                new OrderItemEntity(null, 3L, 1L, 10.0, 1),
-                new OrderItemEntity(null, 5L, 1L, 20.0, 1),
-                new OrderItemEntity(null, 7L, 1L, 200.0, 1),
-                new OrderItemEntity(null, 9L, 1L, 30.0, 1),
-                new OrderItemEntity(null, 1L, 2L, 1.0, 1),
-                new OrderItemEntity(null, 2L, 2L, 10.0, 1),
-                new OrderItemEntity(null, 3L, 2L, 20.0, 1),
-                new OrderItemEntity(null, 4L, 2L, 200.0, 1),
-                new OrderItemEntity(null, 5L, 2L, 30.0, 1)
+                new OrderItemEntity(null, 1L, 1L, new BigDecimal("1.0"), 1),
+                new OrderItemEntity(null, 3L, 1L, new BigDecimal("10.0"), 1),
+                new OrderItemEntity(null, 5L, 1L, new BigDecimal("20.0"), 1),
+                new OrderItemEntity(null, 7L, 1L, new BigDecimal("200.0"), 1),
+                new OrderItemEntity(null, 9L, 1L, new BigDecimal("30.0"), 1),
+                new OrderItemEntity(null, 1L, 2L, new BigDecimal("1.0"), 1),
+                new OrderItemEntity(null, 2L, 2L, new BigDecimal("10.0"), 1),
+                new OrderItemEntity(null, 3L, 2L, new BigDecimal("20.0"), 1),
+                new OrderItemEntity(null, 4L, 2L, new BigDecimal("200.0"), 1),
+                new OrderItemEntity(null, 5L, 2L, new BigDecimal("30.0"), 1)
         );
         orderItemRepository.saveAll(newOrderItems);
         customerRepository.deleteById(2L);
